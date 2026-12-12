@@ -9,9 +9,15 @@
 #let ENTRY_DATE_FONT_SIZE_SCALE = 0.9
 #let ENTRY_CONTENT_FONT_SIZE_SCALE = 1.2//0.85
 #let ENTRY_GAP = 1.2em // spacing between consecutive entries
+#let CATEGORY_GAP = .6em
 
 // side bar
-#let SIDE_CONTENT_FONT_SIZE_SCALE = 0.72
+#let SIDE_CONTENT_FONT_SIZE_SCALE = 1
+#let SIDE_CONTENT_HEADING_ABOVE = 1.5em
+#let PROFILE_PICTURE_VERTICAL_OFFSET = -1.5em
+#let CONTACT_ENTRY_FONT_SIZE_SCALE = 0.95em
+#let CONTACT_ENTRY_SPACING = .6em
+#let CONTACT_ICON_SIZE_SCALE = 1.2em
 
 // footer
 #let FOOTER_FONT_SIZE_SCALE = 0.7
@@ -56,6 +62,7 @@
 // ============================== CODE ==============================
 #let contact-info() = context {
   let accent-color = _theme.get().accent-color
+  set text(size: CONTACT_ENTRY_FONT_SIZE_SCALE)
 
   let contact-defs = (
     ("email", "envelope", a => link("mailto:" + a.email, a.email)),
@@ -72,19 +79,18 @@
   for (key, icon, render) in contact-defs {
     if key in _author.get() {
       contact-items += (
-        [#v(-0.2em) #fa-icon(icon, fill: accent-color)],
+        [#v(-0.2em) #fa-icon(icon, size: CONTACT_ICON_SIZE_SCALE, fill: accent-color)],
         render(_author.get()),
       )
     }
   }
-
   if contact-items.len() > 0 {
     table(
       columns: (1em, 1fr),
       align: (center, left),
       inset: 0pt,
       column-gutter: 0.5em,
-      row-gutter: 1em,
+      row-gutter: CONTACT_ENTRY_SPACING,
       stroke: none,
       ..contact-items
     )
@@ -131,12 +137,11 @@
   inline: false,
 ) = (
   context {
-    set text(size: 0.95em)
-
     // block(width: 100%, height: size, radius: 0.6em, align(horizon, [
     //   #__fa-icon-outline(icon, size: size)
     //   #box(inset: (left: 0.2em), height: 100%, link(url)[#display])
     // ]))
+    // set text(size: CONTACT_ENTRY_FONT_SIZE_SCALE)
 
     let content = align(horizon, [
       #link(url)[
@@ -155,12 +160,11 @@
 #let social-links() = (
   context {
     let social-defs = (
-      ("website", "globe", ""),
+      ("linkedin", "linkedin", "https://www.linkedin.com/in/"),
       ("twitter", "twitter", "https://twitter.com/"),
       ("mastodon", "mastodon", "https://mastodon.social/"),
       ("github", "github", "https://github.com/"),
       ("gitlab", "gitlab", "https://gitlab.com/"),
-      ("linkedin", "linkedin", "https://www.linkedin.com/in/"),
       ("researchgate", "researchgate", "https://www.researchgate.net/profile/"),
       (
         "scholar",
@@ -168,31 +172,56 @@
         "https://scholar.google.com/citations?user=",
       ),
       ("orcid", "orcid", "https://orcid.org/"),
+      ("website", "globe", ""),
     )
 
-    set text(size: 0.95em)
+    set text(size: CONTACT_ENTRY_FONT_SIZE_SCALE)
+    set block(spacing: CONTACT_ENTRY_SPACING)
 
     for (key, icon, url-prefix) in social-defs {
       if key in _author.get() {
-        let url = url-prefix + _author.get().at(key)
-        let display = _author.get().at(key)
+        let raw = _author.get().at(key)
+        let values = if type(raw) == array { raw } else { (raw,) }
 
-        if key == "website" {
-          display = display.replace(regex("https?://"), "")
-        } else if key == "mastodon" {
-          url = {
-            let parts = display.split("@")
+        for value in values {
+          let url = url-prefix + value
+          let display = value
+
+          if key == "website" {
+            // strip the protocol and any trailing slash from the label only
+            display = value.replace(regex("^https?://"), "").trim("/", at: end)
+          } else if key == "mastodon" {
+            let parts = value.split("@")
             if parts.len() >= 3 {
-              "https://" + parts.at(2) + "/@" + parts.at(1)
-            } else {
-              url-prefix + display
+              url = "https://" + parts.at(2) + "/@" + parts.at(1)
             }
           }
-        }
 
-        __social-link(icon, url, display)
+          __social-link(icon, url, display, size: CONTACT_ICON_SIZE_SCALE)
+        }
       }
     }
+    // for (key, icon, url-prefix) in social-defs {
+    //   if key in _author.get() {
+    //     let url = url-prefix + _author.get().at(key)
+    //     let display = _author.get().at(key)
+
+    //     if key == "website" {
+    //       display = display.replace(regex("https?://"), "")
+    //     } else if key == "mastodon" {
+    //       url = {
+    //         let parts = display.split("@")
+    //         if parts.len() >= 3 {
+    //           "https://" + parts.at(2) + "/@" + parts.at(1)
+    //         } else {
+    //           url-prefix + display
+    //         }
+    //       }
+    //     }
+
+    //     __social-link(icon, url, display, size: CONTACT_ICON_SIZE_SCALE)
+    //   }
+    // }
 
     if "custom-links" in _author.get() {
       for link in _author.get().custom-links {
@@ -287,7 +316,7 @@
       body: ("Noto Sans", "Roboto"),
     ),
   ),
-  sidebar-width: 16em,
+  sidebar-width: 17em,
   profile-picture: none,
   profile-picture-zoom: 1.,
   gdpr: true,
@@ -314,6 +343,7 @@
       ))
       place(top, rect(
         width: 100%,
+        height: page-margin.top,
         fill: theme.header-color,
       ))
     },
@@ -409,6 +439,7 @@
 
   let sidebar = context {
     [
+      #set text(size: SIDE_CONTENT_FONT_SIZE_SCALE * 1em)
       #pad(
         left: -page-margin.left,
         bottom: -page-margin.bottom,
@@ -424,7 +455,7 @@
           width: 100%,
           inset: inset,
           [
-            #show heading.where(depth: 1): it => block(width: 100%, above: 2em)[
+            #show heading.where(depth: 1): it => block(width: 100%, above: SIDE_CONTENT_HEADING_ABOVE)[
               #set text(
                 font: theme.fonts.heading,
                 fill: theme.accent-color,
@@ -437,9 +468,9 @@
                 align: horizon,
                 box(
                   fill: theme.accent-color,
-                  width: -0.29em / SIDE_CONTENT_FONT_SIZE_SCALE,
-                  height: 0.86em / SIDE_CONTENT_FONT_SIZE_SCALE,
-                  outset: (left: 0.43em / SIDE_CONTENT_FONT_SIZE_SCALE),
+                  width: -.8em,
+                  height: 1.05em,
+                  outset: (left: .55em),
                 ),
                 it.body,
               )
@@ -449,7 +480,7 @@
               place(
                 center,
                 dx: (inset.right - inset.left) / 2,
-                dy: -profile-picture-radius - page-margin.top / 2,
+                dy: -profile-picture-radius - page-margin.top / 2 + PROFILE_PICTURE_VERTICAL_OFFSET,
                 block(
                   clip: true,
                   stroke: theme.secondary-color + 1mm, // theme.accent-color + 1mm,
@@ -462,7 +493,7 @@
             }
 
             #if profile-picture != none [
-              #v(profile-picture-radius)
+              #v(profile-picture-radius + PROFILE_PICTURE_VERTICAL_OFFSET)
             ] else [
               #v(1em)
             ]
@@ -481,10 +512,10 @@
   }
 
   let main = block(
-    inset: (top: 2em, bottom: 0em, left: 2em, right: 0em),
+    inset: (top: CATEGORY_GAP + .5em, bottom: 0em, left: 2em, right: 0em),
     [
       #set text(size: ENTRY_CONTENT_FONT_SIZE_SCALE * 1em)
-      #show heading.where(depth: 1): it => block(width: 100%)[
+      #show heading.where(depth: 1): it => block(width: 100%, above: CATEGORY_GAP)[
         #text(
           fill: theme.accent-color,
           weight: "regular",
